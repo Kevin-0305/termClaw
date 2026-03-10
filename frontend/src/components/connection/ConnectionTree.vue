@@ -1,26 +1,47 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { PlusOutlined, FolderOutlined, ApiOutlined } from '@ant-design/icons-vue'
 import { useConnectionStore } from '@/stores/connection'
 import { useSessionStore } from '@/stores/session'
+import { GetConnectionTree, OpenSSHSession } from '../../../wailsjs/go/main/App'
 
 const connectionStore = useConnectionStore()
 const sessionStore = useSessionStore()
+const loading = ref(false)
 
 const treeData = computed(() => connectionStore.tree)
 
+// 启动时加载
+onMounted(async () => {
+  loading.value = true
+  try {
+    const data = await GetConnectionTree()
+    connectionStore.setTree(data)
+  } finally {
+    loading.value = false
+  }
+})
+
 // 双击打开终端 Tab
-function onDblClick(node) {
-  if (node.type !== 'connection') return
-  // TODO: 调用 Go 端 OpenSSHSession
-  const id = crypto.randomUUID()
+async function onDblClick(node) {
+  if (node.dataRef?.type !== 'connection') return
+  const conn = node.dataRef
+  const tabId = crypto.randomUUID() // 占位 tab
   sessionStore.addTab({
-    id,
-    connectionId: node.id,
-    title: node.name,
-    type: node.protocol || 'ssh',
+    id: tabId,
+    connectionId: conn.id,
+    title: conn.name,
+    type: conn.protocol || 'ssh',
     status: 'connecting',
   })
+  try {
+    const sessionId = await OpenSSHSession(conn.id)
+    // 用真实 sessionId 替换占位
+    sessionStore.updateTab(tabId, { id: sessionId, status: 'connected' })
+  } catch (e) {
+    sessionStore.updateTab(tabId, { status: 'error', title: conn.name + ' ✗' })
+    console.error('SSH connect failed:', e)
+  }
 }
 </script>
 
@@ -47,31 +68,33 @@ function onDblClick(node) {
     </div>
 
     <!-- 连接树 -->
-    <a-tree
-      v-if="treeData.length"
-      :tree-data="treeData"
-      :field-names="{ key: 'id', title: 'name', children: 'children' }"
-      block-node
-      @dbl-click="(_, { node }) => onDblClick(node)"
-    >
-      <template #title="{ name, type, status }">
-        <span class="tree-node">
-          <ApiOutlined v-if="type === 'connection'" class="node-icon conn" />
-          <FolderOutlined v-else class="node-icon folder" />
-          <span class="node-name">{{ name }}</span>
-          <span v-if="type === 'connection'" class="node-status" :class="status || 'offline'" />
-        </span>
-      </template>
-    </a-tree>
-
-    <!-- 空状态 -->
-    <div v-else class="empty-tip">
-      <a-empty>
-        <template #description>
-          <span style="color: #8b949e; font-size: 12px;">点击 + 新建连接</span>
+    <a-spin :spinning="loading" size="small">
+      <a-tree
+        v-if="treeData.length"
+        :tree-data="treeData"
+        :field-names="{ key: 'id', title: 'name', children: 'children' }"
+        block-node
+        @dblclick="(e, { node }) => onDblClick(node)"
+      >
+        <template #title="nodeData">
+          <span class="tree-node">
+            <ApiOutlined v-if="nodeData.type === 'connection'" class="node-icon conn" />
+            <FolderOutlined v-else class="node-icon folder" />
+            <span class="node-name">{{ nodeData.name }}</span>
+            <span v-if="nodeData.type === 'connection'" class="node-status" :class="nodeData.status || 'offline'" />
+          </span>
         </template>
-      </a-empty>
-    </div>
+      </a-tree>
+
+      <!-- 空状态 -->
+      <div v-if="!treeData.length && !loading" class="empty-tip">
+        <a-empty>
+          <template #description>
+            <span style="color: #8b949e; font-size: 12px;">点击 + 新建连接</span>
+          </template>
+        </a-empty>
+      </div>
+    </a-spin>
   </div>
 </template>
 

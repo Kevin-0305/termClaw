@@ -5,6 +5,7 @@ import { FitAddon } from '@xterm/addon-fit'
 import { WebLinksAddon } from '@xterm/addon-web-links'
 import { SearchAddon } from '@xterm/addon-search'
 import { EventsOn, EventsOff } from '../../../wailsjs/runtime/runtime.js'
+import { WriteToSession, ResizeSession } from '../../../wailsjs/go/main/App'
 import '@xterm/xterm/css/xterm.css'
 
 const props = defineProps({
@@ -72,13 +73,12 @@ onMounted(() => {
 
   // 键盘输入 → 发送给 Go 端
   terminal.onData(data => {
-    // WriteToSession(props.sessionId, data)  // 等 Go Binding 就绪后取消注释
-    console.debug('[terminal] input:', data)
+    WriteToSession(props.sessionId, data).catch(err => console.error('write error:', err))
   })
 
   // 终端大小变化 → 通知 Go 端
   terminal.onResize(({ cols, rows }) => {
-    // ResizeSession(props.sessionId, cols, rows)
+    ResizeSession(props.sessionId, cols, rows).catch(() => {})
   })
 
   // ResizeObserver 自适应容器大小
