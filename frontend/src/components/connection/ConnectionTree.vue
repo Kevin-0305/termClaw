@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import { PlusOutlined, FolderOutlined, ApiOutlined, EditOutlined, DeleteOutlined, LinkOutlined } from '@ant-design/icons-vue'
+import { PlusOutlined, FolderOutlined, ApiOutlined } from '@ant-design/icons-vue'
 import { useConnectionStore } from '@/stores/connection'
 import { useSessionStore } from '@/stores/session'
 
@@ -29,10 +29,14 @@ function onDblClick(node) {
     <!-- 工具栏 -->
     <div class="tree-toolbar">
       <a-tooltip title="新建连接">
-        <a-button type="text" size="small" :icon="h(PlusOutlined)" />
+        <a-button type="text" size="small">
+          <template #icon><PlusOutlined /></template>
+        </a-button>
       </a-tooltip>
       <a-tooltip title="新建分组">
-        <a-button type="text" size="small" :icon="h(FolderOutlined)" />
+        <a-button type="text" size="small">
+          <template #icon><FolderOutlined /></template>
+        </a-button>
       </a-tooltip>
       <a-input
         size="small"
@@ -62,7 +66,7 @@ function onDblClick(node) {
 
     <!-- 空状态 -->
     <div v-else class="empty-tip">
-      <a-empty description="暂无连接" :image="null">
+      <a-empty>
         <template #description>
           <span style="color: #8b949e; font-size: 12px;">点击 + 新建连接</span>
         </template>
@@ -70,10 +74,6 @@ function onDblClick(node) {
     </div>
   </div>
 </template>
-
-<script>
-import { h } from 'vue'
-</script>
 
 <style scoped>
 .connection-tree {

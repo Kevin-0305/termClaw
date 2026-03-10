@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, h } from 'vue'
 import { RobotOutlined, SendOutlined, ClearOutlined } from '@ant-design/icons-vue'
 import { useAiStore } from '@/stores/ai'
 import { EventsOn, EventsOff } from '../../../wailsjs/runtime/runtime.js'
@@ -110,10 +110,6 @@ function clearHistory() {
     </div>
   </a-drawer>
 </template>
-
-<script>
-import { h } from 'vue'
-</script>
 
 <style scoped>
 .chat-area {
